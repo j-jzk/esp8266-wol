@@ -5,6 +5,7 @@
 #include "IPAddress.h"
 #include "config.h"
 #include "crypto.hpp"
+#include <AddrList.h>
 
 WiFiServer server(CONFIG_PORT);
 WOLCrypto crypto;
@@ -22,7 +23,14 @@ void setup() {
     startWifi();
     puts("wifi connected\n");
     server.begin();
-    printf("Listening on %s, port %d\n", WiFi.localIP().toString().c_str(), CONFIG_PORT);
+    printf("Listening on port %d\nAddresses:", WiFi.localIP().toString().c_str(), CONFIG_PORT);
+
+    for (auto a: addrList)
+        puts(a.addr().toString().c_str());
+
+
+    // 1 == LED off (?!)
+    digitalWrite(LED_BUILTIN, 1);
 }
 
 void loop() {
@@ -31,6 +39,7 @@ void loop() {
         delay(1);
         return;
     }
+    digitalWrite(LED_BUILTIN, 0);
     puts("client ready");
 
     // the client is connected - send the challenge
@@ -46,6 +55,7 @@ void loop() {
         if (millis() > timeoutMillis) {
             puts("challenge reply timeout");
             client.stop();
+            digitalWrite(LED_BUILTIN, 1);
             return;
         }
     }
@@ -61,6 +71,7 @@ void loop() {
         client.write((uint8_t*)"\nNO\n", 4);
     }
 
+    digitalWrite(LED_BUILTIN, 1);
     client.flush();
     client.stop();
     puts("client disconnected\n");
@@ -78,7 +89,7 @@ void startWifi() {
             ESP.reset();
         }
 
-        puts("Not connected, still waiting...\n");
+        puts("Not connected, still waiting...");
     }
 }
 
